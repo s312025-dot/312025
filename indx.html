@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>偵探檔案 | 網頁程式作品集</title>
+    <!-- 引入適合科技/偵探風格的字體 -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&family=Orbitron:wght@600;800&display=swap" rel="stylesheet">
+    <style>
+        /* --- 變數設定 (方便統一修改色系) --- */
+        :root {
+            --bg-dark: #070b14;
+            --neon-blue: #00f3ff;       /* 柯南眼鏡/追蹤器冷光藍 */
+            --neon-red: #ff2a5f;        /* 蝴蝶結變聲器/警告紅 */
+            --glass-bg: rgba(16, 26, 46, 0.65);
+            --glass-border: rgba(0, 243, 255, 0.3);
+            --text-main: #ffffff;
+            --text-sub: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 20px;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* --- 背景科技網格與雷達光暈 --- */
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-image: 
+                linear-gradient(rgba(0, 243, 255, 0.06) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 243, 255, 0.06) 1px, transparent 1px);
+            background-size: 40px 40px;
+            z-index: -2;
+        }
+
+        /* 背景動態雷達掃描圈 */
+        .radar-bg {
+            position: fixed;
+            top: 50%; left: 50%;
+            width: 650px; height: 650px;
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+            border: 1px solid rgba(0, 243, 255, 0.15);
+            box-shadow: 0 0 80px rgba(0, 243, 255, 0.1) inset;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        .radar-bg::after {
+            content: "";
+            position: absolute;
+            top: 50%; left: 50%;
+            width: 450px; height: 450px;
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+            border: 1px dashed rgba(255, 42, 95, 0.25);
+            animation: spin 30s linear infinite;
+        }
+
+        @keyframes spin {
+            100% { transform: translate(-50%, -50%) rotate(360deg); }
+        }
+
+        /* --- 主容器 --- */
+        .container {
+            max-width: 1100px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            z-index: 1;
+        }
+
+        /* --- 1. 個人檔案區 (正中央大頭貼與名字) --- */
+        .profile-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            margin-bottom: 45px;
+            padding: 30px 50px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5), 0 0 20px rgba(0, 243, 255, 0.15);
+            position: relative;
+        }
+
+        /* 檔案卡角落裝飾線 */
+        .profile-card::before, .profile-card::after {
+            content: "";
+            position: absolute;
+            width: 15px; height: 15px;
+            border: 2px solid var(--neon-red);
+        }
+        .profile-card::before { top: -2px; left: -2px; border-right: none; border-bottom: none; border-top-left-radius: 8px; }
+        .profile-card::after { bottom: -2px; right: -2px; border-left: none; border-top: none; border-bottom-right-radius: 8px; }
+
+        .avatar-wrapper {
+            position: relative;
+            width: 130px;
+            height: 130px;
+            margin-bottom: 18px;
+            border-radius: 50%;
+            padding: 5px;
+            background: linear-gradient(135deg, var(--neon-blue), var(--neon-red));
+            box-shadow: 0 0 25px rgba(0, 243, 255, 0.4);
+        }
+
+        .avatar-wrapper img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 50%;
+            border: 3px solid var(--bg-dark);
+            display: block;
+        }
+
+        /* 偵探徽章小標籤 */
+        .badge {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.75rem;
+            letter-spacing: 2px;
+            color: var(--neon-blue);
+            background: rgba(0, 243, 255, 0.1);
+            border: 1px solid var(--neon-blue);
+            padding: 4px 12px;
+            border-radius: 50px;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+
+        .profile-name {
+            font-size: 2rem;
+            font-weight: 700;
+            letter-spacing: 2px;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.3);
+            margin-bottom: 6px;
+        }
+
+        .profile-subtitle {
+            font-size: 0.95rem;
+            color: var(--text-sub);
+            letter-spacing: 1px;
+        }
+
+        /* --- 2. 16個按鈕網格區 (RWD 響應式排列) --- */
+        .grid-menu {
+            display: grid;
+            /* 電腦版自動排成 4 欄 (4x4=16)，平板 2 欄，手機 1~2 欄 */
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            width: 100%;
+        }
+
+        /* 按鈕本體 (毛玻璃 + 柯南追蹤器風格) */
+        .nav-btn {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 20px 22px;
+            min-height: 95px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            text-decoration: none;
+            color: var(--text-main);
+            overflow: hidden;
+            transition: all 0.35s cubic-bezier(0.25, 0.8, 0.25, 1);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        /* 按鈕右上角檔案編號裝飾 */
+        .nav-btn .file-tag {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.7rem;
+            color: var(--neon-blue);
+            opacity: 0.8;
+            margin-bottom: 6px;
+            letter-spacing: 1.5px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: color 0.3s ease;
+        }
+
+        /* 瞄準紅點指示器 */
+        .nav-btn .file-tag::after {
+            content: "";
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background-color: var(--neon-blue);
+            box-shadow: 0 0 8px var(--neon-blue);
+            transition: all 0.3s ease;
+        }
+
+        .nav-btn .btn-title {
+            font-size: 1.05rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            z-index: 2;
+            transition: transform 0.3s ease;
+        }
+
+        /* --- 4. 酷炫滑鼠懸停 (Hover) 動畫效果 --- */
+        
+        /* 光束掃描特效 */
+        .nav-btn::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: -120%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(
+                90deg,
+                transparent,
+                rgba(0, 243, 255, 0.25),
+                rgba(255, 42, 95, 0.25),
+                transparent
+            );
+            transform: skewX(-25deg);
+            transition: left 0.6s ease;
+            z-index: 1;
+        }
+
+        /* 底部能量條 */
+        .nav-btn::after {
+            content: "";
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 0%;
+            height: 3px;
+            background: linear-gradient(90deg, var(--neon-blue), var(--neon-red));
+            transition: width 0.35s ease;
+        }
+
+        /* Hover 觸發狀態 */
+        .nav-btn:hover {
+            transform: translateY(-6px) scale(1.02);
+            border-color: var(--neon-red);
+            background: rgba(25, 38, 65, 0.85);
+            box-shadow: 
+                0 12px 25px rgba(0, 0, 0, 0.6),
+                0 0 20px rgba(255, 42, 95, 0.4),
+                inset 0 0 12px rgba(0, 243, 255, 0.2);
+        }
+
+        .nav-btn:hover::before {
+            left: 120%; /* 光束掃過 */
+        }
+
+        .nav-btn:hover::after {
+            width: 100%; /* 底部能量條填滿 */
+        }
+
+        /* 懸停時小圓點變成柯南追蹤器「鎖定紅光」 */
+        .nav-btn:hover .file-tag {
+            color: var(--neon-red);
+        }
+        .nav-btn:hover .file-tag::after {
+            background-color: var(--neon-red);
+            box-shadow: 0 0 12px var(--neon-red), 0 0 20px var(--neon-red);
+            transform: scale(1.4);
+        }
+
+        .nav-btn:hover .btn-title {
+            transform: translateX(4px);
+        }
+
+        /* 點擊瞬間回饋 */
+        .nav-btn:active {
+            transform: translateY(-2px) scale(0.99);
+        }
+
+        /* --- 響應式設計 (平板與手機版優化) --- */
+        @media (max-width: 992px) {
+            .grid-menu {
+                grid-template-columns: repeat(2, 1fr); /* 平板變 2 欄 */
+            }
+        }
+
+        @media (max-width: 576px) {
+            body {
+                padding: 25px 15px;
+            }
+            .profile-card {
+                width: 100%;
+                padding: 25px 20px;
+                margin-bottom: 30px;
+            }
+            .avatar-wrapper {
+                width: 110px;
+                height: 110px;
+            }
+            .profile-name {
+                font-size: 1.6rem;
+            }
+            .grid-menu {
+                grid-template-columns: 1fr; /* 手機版單欄大按鈕好點擊 */
+                gap: 14px;
+            }
+            .nav-btn {
+                min-height: 80px;
+                padding: 16px 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 背景雷達裝飾 -->
+    <div class="radar-bg"></div>
+
+    <div class="container">
+        <!-- 1. 個人檔案區 (請在下方替換圖片網址與你的名字) -->
+        <header class="profile-card">
+            <div class="avatar-wrapper">
+                <!-- 假圖片預設，之後請將 src 換成你的大頭貼路徑，例如 "images/avatar.jpg" -->
+                <img src="https://i.postimg.cc/NjmRwPmJ/IMG-4256.jpg" alt="個人大頭貼">
+            </div>
+            <span class="badge">DETECTIVE ARCHIVE // 2026</span>
+            <h1 class="profile-name">鄭信和</h1>
+            <p class="profile-subtitle">真相永遠只有一個！｜網頁程式設計作品集</p>
+        </header>
+
+        <!-- 2. 16 個作品集按鈕區 -->
+        <main class="grid-menu">
+            <!-- 按鈕 1 -->
+            <a href="w1/index.html" class="nav-btn">
+                <span class="file-tag">CASE // 01</span>
+                <span class="btn-title">Week 1 - 數位名片</span>
+            </a>
+
+            <!-- 按鈕 2 -->
+            <a href="w2/index.html" class="nav-btn">
+                <span class="file-tag">CASE // 02</span>
+                <span class="btn-title">Week 2 - ?????</span>
+            </a>
+
+            <!-- 按鈕 3 ~ 16 (已預留好 w3 ~ w16 資料夾路徑，直接改文字即可) -->
+            <a href="w3/index.html" class="nav-btn">
+                <span class="file-tag">CASE // 03</span>
+                <span class="btn-title">Week 3 - 待解鎖檔案</span>
+            </a>
+
+            <a href="w4/index.html" class="nav-btn">
+                <span class="file-tag">CASE // 04</span>
+                <span class="btn-title">Week 4 - 待解鎖檔案</span>
+            </a>
+
+            <a href="w5/index.html" class="nav-btn">
+                <span class="file-tag">CASE // 05</span>
+                <span class="btn-title">Week 5 - 待解鎖檔案</span>
+            </a>
+
+            <a href="w6/index.html" class="nav-btn">
+                <span class="file-tag">CASE // 06</span>
+                <span class="btn-title">Week 6 - 待解鎖檔案</span>
+            </a>
+
+            <a href="w7/index.html" class="nav-btn">
+                <span class="file-tag">CASE // 07</span>
+                <span class="btn-title">Week 7 - 待解鎖檔案</span>
+            </a>
+
+            <a href="w8/index.html" class="nav-btn">
+                <span class="file-tag">CASE // 08</span>
+                <span class="btn-title">Week 8 - 待解鎖檔案</span>
+            </a>
+
+            <a href="w9/index.html" class="nav-btn">
+                <span class="file-tag">CASE // 09</span>
+                <span class="btn-title">Week 9 - 待解鎖檔案</span>
+            </a>
+
+            <a href="w10/index.html" class="nav-btn">
+                <span class="file-tag">CASE // 10</span>
+                <span class="btn-title">Week 10 - 待解鎖檔案</span>
+            </a>
+
+            <a href="w11/index.html" class="nav-btn">
+                <span class="file-tag">CASE // 11</span>
+                <span class="btn-title">Week 11 - 待解鎖檔案</span>
+            </a>
+
+            <a href="w12/index.html" class="nav-btn">
+                <span class="file-tag">CASE // 12</span>
+                <span class="btn-title">Week 12 - 待解鎖檔案</span>
+            </a>
+
+            <a href="w13/index.html" class="nav-btn">
+                <span class="file-tag">CASE // 13</span>
+                <span class="btn-title">Week 13 - 待解鎖檔案</span>
+            </a>
+
+            <a href="w14/index.html" class="nav-btn">
+                <span class="file-tag">CASE // 14</span>
+                <span class="btn-title">Week 14 - 待解鎖檔案</span>
+            </a>
+
+            <a href="w15/index.html" class="nav-btn">
+                <span class="file-tag">CASE // 15</span>
+                <span class="btn-title">Week 15 - 待解鎖檔案</span>
+            </a>
+
+            <a href="w16/index.html" class="nav-btn">
+                <span class="file-tag">CASE // 16</span>
+                <span class="btn-title">Week 16 - 期末總決戰</span>
+            </a>
+        </main>
+    </div>
+
+</body>
+</html>
